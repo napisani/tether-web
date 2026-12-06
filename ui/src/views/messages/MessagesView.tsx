@@ -317,6 +317,11 @@ function Conversation({
           {state.error}
         </div>
       )}
+      {state.readSyncIncomplete && (
+        <p className="messages-composer-notice" role="status">
+          Read status was updated in Tether but didn’t fully sync to your iPhone.
+        </p>
+      )}
       {!state.mapOpen && (
         <p className="messages-composer-notice">Connect Messages on your iPhone before sending.</p>
       )}

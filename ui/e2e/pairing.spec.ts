@@ -47,6 +47,25 @@ test("reads and replies to an iPhone conversation", async ({ page, request }) =>
   await expect(page.getByRole("textbox", { name: "Message" })).toHaveValue("");
 });
 
+test("shows local read status when BlueZ has dropped the iPhone message object", async ({
+  page,
+  request,
+}) => {
+  await resetScenario(request, { withMessages: true, staleMessageObject: true });
+  await page.goto("/");
+  const messages = page.getByRole("button", { name: "Messages" });
+  await expect(messages.locator(".nav-unread")).toHaveText("1");
+  await messages.click();
+  await page.getByRole("button", { name: /Ada See you soon/ }).click();
+
+  await expect(page.getByLabel("Received: See you soon")).toBeVisible();
+  await expect(messages.locator(".nav-unread")).toHaveCount(0);
+  await expect(page.getByRole("status").filter({ hasText: "Read status was updated in Tether" }))
+    .toHaveText("Read status was updated in Tether but didn’t fully sync to your iPhone.");
+  await expect(page.getByText(/GDBus\.Error/)).toHaveCount(0);
+  await expect(page.getByRole("textbox", { name: "Message" })).toBeEnabled();
+});
+
 test("uses the brand mark favicon and explains the connection indicator", async ({
   page,
   request,
