@@ -165,6 +165,10 @@ code. They are decisions to review, not implicit omissions.
 - GTK's route bar ends with its own build version, which ships with `tetherd`.
   The web client is released separately, so its route bar shows the running
   daemon version from `bt_status` beside the web build version.
+- Like GTK, the web client refreshes unread counts when `tetherd` marks a message
+  read locally. If `bt_message_read` also reports incomplete iPhone sync, the web
+  shows a notice in the conversation instead of a raw Bluetooth error or retrying
+  the local write. GTK only refreshes its thread list.
 - Settings is a browser page instead of GTK's separate preferences window. Bluetooth
   supervision and permission recovery remain in Devices rather than duplicating
   their controls. ANCS mirroring (`bt_set_ancs`), notification text

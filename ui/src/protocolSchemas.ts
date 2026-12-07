@@ -350,6 +350,7 @@ const messageReadEventSchema = open({
   handles: z.array(z.string()),
   read: z.boolean(),
   success: z.boolean(),
+  synced: z.number().int().nonnegative().optional(),
   message: optionalString,
 });
 

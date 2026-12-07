@@ -27,6 +27,8 @@ let messageThreads = [];
 
 let messageHistory = [];
 
+let markReadLocallyOnly = false;
+
 let phoneContacts = [];
 
 let phoneNotifications = [];
@@ -276,6 +278,7 @@ function reset({
   discoverPeer = false,
   bluetoothSetup = false,
   withMessages = false,
+  staleMessageObject,
   longMessages,
   withNotifications = false,
   withCalls = false,
@@ -283,6 +286,7 @@ function reset({
 } = {}) {
   for (const timer of timers) clearTimeout(timer);
   timers.clear();
+  markReadLocallyOnly = staleMessageObject === true;
   discoverablePeers = discoverPeer || withPeer ? [peer] : [];
   messageThreads = withMessages
     ? [
@@ -567,6 +571,12 @@ const commandHandlers = {
         handles: command.handles,
         read: command.read,
         success: true,
+        synced: markReadLocallyOnly ? 0 : command.handles.length,
+        ...(markReadLocallyOnly && {
+          message:
+            'GDBus.Error:org.freedesktop.DBus.Error.UnknownObject: Method "Set" ' +
+            'with signature "ssv" on interface "org.freedesktop.DBus.Properties" doesn\'t exist',
+        }),
       });
     }, 10),
   bt_list_notifications: () =>

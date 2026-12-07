@@ -19,6 +19,7 @@ export type MessagesState = {
   connectionReason: string;
   permissionOffer: boolean;
   sending: boolean;
+  readSyncIncomplete: boolean;
   error: string;
 };
 
@@ -37,6 +38,7 @@ const initialState: MessagesState = {
   connectionReason: "Messages are not connected.",
   permissionOffer: false,
   sending: false,
+  readSyncIncomplete: false,
   error: "",
 };
 
@@ -119,6 +121,7 @@ export function useMessages(visible: boolean) {
               threadsKnown: false,
               messages: [],
               loadedThread: "",
+              readSyncIncomplete: false,
               contacts: [],
             };
 
@@ -145,7 +148,17 @@ export function useMessages(visible: boolean) {
 
       ownHandles.forEach((handle) => pendingRead.current.delete(handle));
 
-      if ((!event.success || event.message) && ownHandles.length) {
+      // A failed phone write doesn't undo a local read. Reissuing the local
+      // write can't recover a missing BlueZ message object.
+      if (event.success && event.synced !== undefined && ownHandles.length) {
+        if (event.synced < event.handles.length) {
+          change((value) =>
+            value.messages.some((message) => ownHandles.includes(message.handle))
+              ? { ...value, readSyncIncomplete: true }
+              : value,
+          );
+        }
+      } else if ((!event.success || event.message) && ownHandles.length) {
         ownHandles.forEach((handle) => markedRead.current.delete(handle));
         change((value) => ({
           ...value,
@@ -273,6 +286,7 @@ export function useMessages(visible: boolean) {
       mapOpen: false,
       permissionOffer: false,
       sending: false,
+      readSyncIncomplete: false,
       error: value.sending
         ? "Connection lost; that message may still have been sent. " +
           "Check your phone before retrying."
@@ -321,6 +335,7 @@ export function useMessages(visible: boolean) {
       contacts: [],
       messages: [],
       loadedThread: "",
+      readSyncIncomplete: false,
       error: "",
     }));
 
@@ -368,6 +383,7 @@ export function useMessages(visible: boolean) {
       contacts: [],
       messages: [],
       loadedThread: "",
+      readSyncIncomplete: false,
       error: "",
     }));
   };
@@ -381,6 +397,7 @@ export function useMessages(visible: boolean) {
       selected: "",
       messages: [],
       loadedThread: "",
+      readSyncIncomplete: false,
     }));
 
     if (recipient.trim()) {
@@ -399,6 +416,7 @@ export function useMessages(visible: boolean) {
       selected: thread,
       messages: [],
       loadedThread: "",
+      readSyncIncomplete: false,
     }));
     void sendDaemonCommand({ command: "bt_list_messages", thread }).catch(() => {});
   };

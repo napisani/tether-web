@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { DaemonEvent } from "../../protocol";
 import { requestBody } from "../../test-helpers";
 import { useMessages } from "./useMessages";
 
@@ -115,6 +116,39 @@ describe("Messages lifecycle", () => {
       }),
     );
     expect(result.current.state.error).toBe("One of the reads failed");
+  });
+
+  it("does not resend a locally successful read when phone sync was incomplete", () => {
+    const { result } = renderHook(() => useMessages(true));
+    act(() => result.current.handleEvent({ command: "bt_connection_changed", map_open: true }));
+    act(() => result.current.selectThread(thread));
+
+    const snapshot = {
+      command: "bt_messages",
+      thread,
+      messages: [
+        { handle: "message-1", thread, body: "Hi", timestamp: 1, outgoing: false, read: false },
+      ],
+    } satisfies Extract<DaemonEvent, { command: "bt_messages" }>;
+
+    const showUnreadSnapshot = () =>
+      act(() => result.current.handleEvent({ ...snapshot, messages: [...snapshot.messages] }));
+
+    showUnreadSnapshot();
+    act(() =>
+      result.current.handleEvent({
+        command: "bt_message_read",
+        handles: ["message-1"],
+        read: true,
+        success: true,
+        synced: 0,
+      }),
+    );
+    expect(result.current.state).toMatchObject({ error: "", readSyncIncomplete: true });
+    showUnreadSnapshot();
+    expect(commands().filter((command) => command.command === "bt_mark_read")).toHaveLength(1);
+    act(() => result.current.selectThread("email:other@example.com"));
+    expect(result.current.state.readSyncIncomplete).toBe(false);
   });
 
   it("ignores stale conversations and preserves a draft across selections", () => {
